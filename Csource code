@@ -1,0 +1,189 @@
+#include <stdio.h>
+#include <string.h>
+#define MAX 100
+typedef struct {
+int id;
+char category[30];
+int qty;
+char condition[20];
+char date[15];
+char status[20];
+} EWaste;
+EWaste list[MAX];
+int count = 0;
+int nextID = 1001;
+void loadData(void);
+void saveData(void);
+void registerItem(void);
+void displayAll(void);
+void searchItem(void);
+void updateStatus(void);
+void summaryReport(void);
+int main(void) {
+int choice = 0;
+loadData();
+printf("=== GROUP 10: E-WASTE COLLECTION & RECYCLING SYSTEM (SDG 12) ===\n");
+while (1) {
+printf("\n1. Register E-Waste Item\n");
+printf("2. Display All Records\n");
+printf("3. Search by Category\n");
+printf("4. Update Status (Hand Over to Recycler)\n");
+printf("5. Generate Summary & Pending Report\n");
+printf("6. Save & Exit\n");
+printf("Enter choice (1-6): ");
+if (scanf("%d", &choice) != 1) {
+printf("Invalid input! Please enter a number.\n");
+while (getchar() != '\n');
+continue;
+}
+if (choice == 1) registerItem();
+else if (choice == 2) displayAll();
+else if (choice == 3) searchItem();
+else if (choice == 4) updateStatus();
+else if (choice == 5) summaryReport();
+else if (choice == 6) {
+saveData();
+printf("Data saved to inventory.txt. Goodbye!\n");
+return 0;
+} else {
+printf("Invalid choice! Select 1 to 6.\n");
+}
+}
+}
+void loadData(void) {
+FILE *fp = fopen("inventory.txt", "r");
+if (fp == NULL) return;
+if (fscanf(fp, "%d %d", &count, &nextID) != 2) {
+fclose(fp);
+return;
+}
+for (int i = 0; i < count; i++) {
+fscanf(fp, "%d %29s %d %19s %14s %19s",
+&list[i].id, list[i].category, &list[i].qty,
+list[i].condition, list[i].date, list[i].status);
+}fclose(fp);
+}
+void saveData(void) {
+FILE *fp = fopen("inventory.txt", "w");
+if (fp == NULL) return;
+fprintf(fp, "%d %d\n", count, nextID);
+for (int i = 0; i < count; i++) {
+fprintf(fp, "%d %s %d %s %s %s\n",
+list[i].id, list[i].category, list[i].qty,
+list[i].condition, list[i].date, list[i].status);
+}
+fclose(fp);
+}
+void registerItem(void) {
+if (count >= MAX) {
+printf("Inventory is full!\n");
+return;
+}
+EWaste item;
+item.id = nextID++;
+printf("Enter Category (single word, e.g., Keyboards, Mice, Phones): ");
+scanf("%29s", item.category);
+while (1) {
+printf("Enter Quantity (> 0): ");
+if (scanf("%d", &item.qty) != 1) {
+printf("Invalid number!\n");
+while (getchar() != '\n');
+continue;
+}
+if (item.qty > 0) break;
+printf("Error: Quantity must be greater than 0!\n");
+}
+printf("Enter Condition (Working/Repairable/Damaged/Obsolete): ");
+scanf("%19s", item.condition);
+printf("Enter Collection Date (YYYY-MM-DD): ");
+scanf("%14s", item.date);
+strcpy(item.status, "Pending");
+list[count++] = item;
+printf("Success! Item registered with ID %d.\n", item.id);
+}
+void displayAll(void) {
+if (count == 0) {
+printf("Inventory is empty.\n");
+return;
+}
+printf("\n%-6s %-14s %-6s %-12s %-12s %-12s\n",
+"ID", "Category", "Qty", "Condition", "Date", "Status");
+printf("------------------------------------------------------------------\n");
+for (int i = 0; i < count; i++) {
+printf("%-6d %-14s %-6d %-12s %-12s %-12s\n",
+list[i].id, list[i].category, list[i].qty,
+list[i].condition, list[i].date, list[i].status);
+}
+}
+void searchItem(void) {
+char cat[30];
+int found = 0;
+printf("Enter Category to search: ");
+scanf("%29s", cat);
+printf("\n%-6s %-14s %-6s %-12s %-12s %-12s\n",
+"ID", "Category", "Qty", "Condition", "Date", "Status");
+printf("------------------------------------------------------------------\n");
+for (int i = 0; i < count; i++) {
+if (strcmp(list[i].category, cat) == 0) {
+printf("%-6d %-14s %-6d %-12s %-12s %-12s\n",
+list[i].id, list[i].category, list[i].qty,list[i].condition, list[i].date, list[i].status);
+found++;
+}
+}
+if (found == 0) printf("No records found for category '%s'.\n", cat);
+}
+void updateStatus(void) {
+int targetID;
+printf("Enter Item ID to hand over to recycler: ");
+scanf("%d", &targetID);
+for (int i = 0; i < count; i++) {
+if (list[i].id == targetID) {
+if (strcmp(list[i].status, "Handed_Over") == 0) {
+printf("Warning: Item ID %d is ALREADY handed over!\n", targetID);
+} else {
+strcpy(list[i].status, "Handed_Over");
+printf("Success! Item ID %d marked as Handed_Over.\n", targetID);
+}
+return;
+}
+}
+printf("Error: Item ID %d not found.\n", targetID);
+}
+void summaryReport(void) {
+if (count == 0) {
+printf("Inventory is empty.\n");
+return;
+}
+int total = 0, pending = 0, handed = 0;
+for (int i = 0; i < count; i++) {
+total += list[i].qty;
+if (strcmp(list[i].status, "Pending") == 0) pending += list[i].qty;
+else handed += list[i].qty;
+}
+double rate = (total > 0) ? ((double)handed / total) * 100.0 : 0.0;
+printf("\n--- SDG 12 RECYCLING & PENDING SUMMARY REPORT ---\n");
+printf("Total Items Collected : %d\n", total);
+printf("Items Handed Over : %d\n", handed);
+printf("Items Pending Handover: %d\n", pending);
+printf("Recycling Rate : %.2f%%\n", rate);
+printf("\n--- Totals by Category ---\n");
+int printed[MAX] = {0};
+for (int i = 0; i < count; i++) {
+if (printed[i]) continue;
+int catSum = 0;
+for (int j = i; j < count; j++) {
+if (strcmp(list[i].category, list[j].category) == 0) {
+catSum += list[j].qty;
+printed[j] = 1;
+}
+}
+printf(" %-14s : %d units\n", list[i].category, catSum);
+}
+printf("\n--- Pending Collection List (Waiting for Recycler) ---\n");
+for (int i = 0; i < count; i++) {
+if (strcmp(list[i].status, "Pending") == 0) {
+printf(" ID %d | %s | Qty: %d | Condition: %s | Date: %s\n",
+list[i].id, list[i].category, list[i].qty, list[i].condition, list[i].date);
+}
+}
+}
